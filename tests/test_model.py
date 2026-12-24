@@ -93,6 +93,46 @@ tags = {list(order)}
     assert m.entity("hosts", "x")["account"] == "c"
 
 
+def test_unset_is_as_if_no_table_gave_a_value(load):
+    hal = FLEET + '[hosts.hal]\ntags = ["work"]\nunset = ["account"]\n'
+    m = load(hosts=hal)  # beats both the tag and [defaults]
+    assert m.entity("hosts", "hal")["account"] is None and m.entity("hosts", "hal")["destination"] == "hal"
+    assert "account = None  (unset by h.toml: [hosts.hal])" in m.why("hosts", "hal")
+    m = load(hosts=hal.replace("work.account", "work.unset = ['id']\nwork.account"))
+    assert m.entity("hosts", "wcgpu0")["account"] == "bviren"
+
+    by_tag = FLEET.replace("[hosts.hokum]", 'gpu.unset = ["account"]\n[hosts.hokum]')
+    with pytest.raises(TeliError, match=r"account is 'bviren' by .* work but unset by .* gpu"):
+        load(hosts=by_tag)
+    m = load(hosts=by_tag.replace('["work", "gpu"]', '["gpu"]'))
+    assert m.entity("hosts", "wcgpu0")["account"] is None
+
+
+def test_an_override_can_unset(load):
+    text = """
+[package.a]
+version = "1"
+extras = ["x"]
+n = 5
+[[assign]]
+on = "*"
+packages = ["a"]
+[[override]]
+on = "seat"
+packages = ["a"]
+unset = ["version", "extras", "n"]
+[[override]]
+on = "haiku"
+packages = ["a"]
+extras.add = ["y"]
+"""
+    got = {str(p.at["on"]): (p["version"], p["extras"], p["n"]) for p in load(text).items("packages")}
+    assert got["yobox"] == ("1", ["x"], 5)
+    assert got["hokum"] == (None, [], 1) and got["haiku"] == (None, ["y"], 1)  # back to what the code says
+    with pytest.raises(TeliError, match="version is unset by .*#1 but '2' by .*#2"):
+        load(text.replace('extras.add = ["y"]', 'version = "2"'))
+
+
 # ---- presence
 
 PACKAGES = """
@@ -293,6 +333,13 @@ def test_a_shared_file_only_warns_of_what_it_does_not_know(load):
     ('[package.a]\n[[override]]\non = "*"\npackages = ["a"]', "sets nothing"),
     ('[package.a]\n[[override]]\non = "*"\npackages = ["a"]\nversion.add = "1"', "version must be a non-empty string"),
     ('[package.a]\n[[override]]\non = "*"\npackages = ["a"]\nsource = "x"', "override #1: source: no 'x' in sources"),
+    ('[package.a]\nn = 1\nunset = ["n"]', "n: both given and unset"),
+    ('[package.a]\nunset = ["color"]', "unset: unknown keys color"),
+    ('[package.a]\nunset = "n"', "expected a list of strings"),
+    ('[package.a]\nextras = 1', "extras must be a list of strings"),
+    ('[package.a]\n[[override]]\non = "*"\npackages = ["a"]\nextras.add = ["x"]\nunset = ["extras"]',
+     "extras: both added to and unset"),
+    ('[units.u]\nunset = ["on"]', "needs on"),
     ("x = ", "c.toml: Invalid value"),
 ])  # fmt: skip
 def test_mistakes(load, text, message):

@@ -121,6 +121,31 @@ with.add = ["cupy"]                     # `with = [...]` would replace
 Two overrides that set a field differently at the same place are an error.  Make
 their selectors exclude each other: `on = "gpu"` and `on = "work+!gpu"`.
 
+### Unsetting
+
+`unset` lists the fields to treat as if no table gave them.  What is left is the
+default in the code, often "not set".
+
+```toml
+[defaults]
+account = "bv"
+
+[hosts.hokum]                           # bv@hokum
+
+[hosts.jump]
+unset = ["account"]                     # just "jump": ssh's config picks the login
+```
+
+- It is a key as TOML has no null, and any value to stand for one (`""`, `false`,
+  `"NULL"`) may be a real value of some field.  Leaving that to each tool would
+  not help: teli has to know, to stop looking at weaker tables.
+- It goes where a value could: in an entity, a tag or an `[[override]]`, with the
+  same precedence.  So if one tag sets a field and another unsets it, that is a
+  conflict.
+- A tool never sees it, only a field without a value, which it must handle anyway.
+  `why` says `account = None  (unset by hosts.toml: [hosts.jump])`.
+- It is about values.  For presence there is `[[exclude]]`.
+
 ### Presence
 
 An entity gives its own roles, or `[[assign]]` tables place it, if its kind allows:
@@ -140,7 +165,7 @@ packages = ["wget-spider"]
 ```
 
 - `*` means every *declared* host.  An account that is not in `hosts.toml` gets
-  nothing, and asking about it is an error.
+  nothing, and asking about it is an error.  A tool must not guess for it.
 - An entity is never paired with itself: a tunnel from "home" to "home" makes no
   link from haiku to haiku.
 - An `[[exclude]]` or `[[override]]` that applies to nothing gives a warning.
@@ -196,9 +221,11 @@ m.why("packages", "orgface", on="wcgpu0")
   means, such as which keys go with per's build backend, stays in the tool.
 - `teli.hosts` has the schema of the hosts file and finds this account's entry,
   or the one in `$TELI_HOST`.
-- Provenance is the file and table, such as `per.toml: assign #2`.  There are no
-  line numbers: neither `tomllib` nor tomlkit gives them, and a search for
-  headers would be misled by the `[Unit]` lines in dee's drop-ins.
+- Provenance is the file and table, such as `per.toml: assign #2`, with no line
+  numbers.  The parsers are why: `tomllib` returns plain dicts, and while it
+  tracks its position to report syntax errors, it does not keep it; tomlkit does
+  not give it either.  If wanted, a small scan of the text could find the line of
+  each table.  It has to skip strings, as dee's drop-ins have lines like `[Unit]`.
 
 ## The examples
 
@@ -234,14 +261,14 @@ None gives "plain TOML, plus tags, selectors and why" as a small library.
 ## Steps
 
 1. **Done:** the library and the examples.
-2. **clones**: the smallest, and gains the most: `hosts.toml`, selectors and
-   exceptions.
-3. **dee**: first settle two differences from `hosts.toml`:
-   - `hal` is only in dee's `[hosts]`, so it would get nothing;
-   - `hosts.toml` gives every host an account, where dee let ssh pick one, so
-     dee would use `bv@haiku` for `haiku`.
+2. **Done, on clones' branch `teli`: clones.**  It gains `hosts.toml`, selectors
+   and exceptions, and needed no change here.  Switch each account's config when
+   its clones is upgraded, as neither version reads the other's format.
+3. **dee**: `[hosts]` goes, and with it `hal`, which is retired.  `hosts.toml`
+   gives every host an account, where dee let ssh pick one, so dee would use
+   `bv@haiku` for `haiku`.  A host that needs ssh's choice can unset it.
 4. **per**: replaces its `hosts.py` and `select.py`, and the sets and rules in
    `config.py`.  Its backend rules stay.  An account that is not in `hosts.toml`
-   now gets what is assigned to `*`; with teli it gets nothing.
+   now gets what is assigned to `*`; with teli it gets nothing, as intended.
 
 A port has to make a tool's own code shorter.  If one does not, stop there.

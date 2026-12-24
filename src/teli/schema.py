@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from teli.model import Entity, Model
 
 RULES = ("assign", "exclude", "override")
-RESERVED = {"name", "tags", "members", "except"}
+RESERVED = {"name", "tags", "members", "except", "unset"}
 _CALLED = {str: "a non-empty string", int: "an integer", float: "a number", bool: "true or false",
            list: "a list of strings", dict: "a table"}  # fmt: skip
 

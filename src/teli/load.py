@@ -26,9 +26,23 @@ from teli.select import WILD, Selector
 from teli.template import fill
 
 
+class _Unset:
+    """In place of a value: as if no table gave one, so what the code says holds."""
+
+    def __repr__(self) -> str:
+        return "unset"
+
+
+UNSET = _Unset()
+
+
 class Value(NamedTuple):
-    value: Any
+    value: Any  # or UNSET
     origin: str
+
+    def settle(self, default: Any) -> tuple[Any, str]:
+        """The final value, and what to say of where it came from."""
+        return (default, f"unset by {self.origin}") if self.value is UNSET else self
 
 
 @dataclass
@@ -110,7 +124,10 @@ class _Loader:
             self.m.warnings.append(text)
 
     def values(self, k: Kind, d: dict, where: str, also: Iterable[str] = (), roles: bool = True) -> dict[str, Value]:
-        """The fields and, if wanted, roles in a table.  ``also`` are keys that the caller handles."""
+        """The fields and, if wanted, roles in a table.  ``also`` are keys that the caller handles.
+
+        If that has "unset", the fields it lists are in the result as UNSET.
+        """
         known = [*k.fields, *(k.roles if roles else ())]
         self.unknown(where, set(d) - {*known, *also}, {*known, *also})
         out = {}
@@ -121,6 +138,12 @@ class _Loader:
             else:
                 self.role_syntax(k, key, d[key], where)
             out[key] = Value(d[key], where)
+        if "unset" in also and "unset" in d:
+            names = _strs(d["unset"], f"{where}: unset")
+            self.unknown(f"{where}: unset", set(names) - set(known), known)
+            if both := [n for n in names if n in d]:
+                raise TeliError(f"{where}: {', '.join(both)}: both given and unset")
+            out |= {n: Value(UNSET, where) for n in names if n in known}
         return out
 
     def role_syntax(self, k: Kind, role: str, v, where: str) -> None:
@@ -168,7 +191,7 @@ class _Loader:
         if name in self.own[k.name]:
             raise TeliError(f"{where}: also declared by {self.where[k.name][name]}")
         self.where[k.name][name] = where
-        self.own[k.name][name] = self.values(k, dict(d), where, ("tags",) if k.tags else ())
+        self.own[k.name][name] = self.values(k, dict(d), where, ("tags", "unset") if k.tags else ("unset",))
         self.direct[k.name][name] = list(_strs(d.get("tags", []), f"{where}: tags")) if k.tags else []
 
     def tag(self, k: Kind, name: str, d, where: str) -> None:
@@ -176,7 +199,7 @@ class _Loader:
             raise TeliError(f"{where}: also in {self.tags[k.name][name].origin}")
         if isinstance(d, list):  # NAME = [...] is short for NAME.members = [...]
             d = {"members": d}
-        values = self.values(k, _table(d, where), where, ("tags", "members"))
+        values = self.values(k, _table(d, where), where, ("tags", "members", "unset"))
         self.tags[k.name][name] = Tag(values, list(_strs(d.get("tags", []), f"{where}: tags")),
                                       _strs(d.get("members", []), f"{where}: members"), where)  # fmt: skip
 
@@ -211,7 +234,9 @@ class _Loader:
                         raise TeliError(f"{where}: {key} must be a list, or {key}.add one")
                     adds[key] = Value(_strs(v["add"], f"{where}: {key}.add"), where)
                     del rest[key]
-            values = self.values(k, rest, where, roles=False)
+            values = self.values(k, rest, where, ("unset",), roles=False)
+            if both := [key for key in adds if key in values]:
+                raise TeliError(f"{where}: {', '.join(both)}: both added to and unset")
             if not values and not adds:
                 raise TeliError(f"{where}: sets nothing")
         elif rest:
@@ -309,9 +334,9 @@ class _Loader:
             origins = {}
             for key, declared in {**k.fields, **k.roles}.items():
                 got = own.get(key) or self.tag_value(k, name, have, key) or self.defaults[k.name].get(key)
-                values[key] = got.value if got else declared.default
+                values[key] = declared.default
                 if got:
-                    origins[key] = got.origin
+                    values[key], origins[key] = got.settle(declared.default)
             values |= {key: f({"name": name, **values}) for key, f in k.computed.items()}
             self.m._entities[k.name][name] = Entity(k.name, name, values, origins, have)
         self.m._tags[k.name] = set(self.tags[k.name])
@@ -419,7 +444,7 @@ class _Loader:
                         f"but {v.value!r} by {v.origin}; make their selectors exclude each other"
                     )
         for key, v in by.items():
-            values[key], origins[key] = v
+            values[key], origins[key] = v.settle(k.fields[key].default)
         for r in overrides:
             for key, v in r.adds.items():
                 values[key] = list(dict.fromkeys([*(values[key] or []), *v.value]))
@@ -446,7 +471,7 @@ class _Loader:
                     if e[f] is not None:
                         self.reference(k, name, f, e[f], e.origins.get(f, "the code"))
                 for r in self.rules:
-                    if r.kind is k and f in r.values:
+                    if r.kind is k and f in r.values and r.values[f].value is not UNSET:
                         self.reference(k, "", f, *r.values[f])
         for k in (k for k in kinds if k.roles):
             self.place(k)
