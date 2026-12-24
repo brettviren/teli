@@ -21,6 +21,7 @@ from typing import Any, NamedTuple
 
 from teli.errors import TeliError
 from teli.model import Entity, Model, Placement
+from teli.model import Tag as ModelTag
 from teli.schema import RULES, Kind, Schema
 from teli.select import WILD, Selector
 from teli.template import fill
@@ -68,6 +69,16 @@ class Rule:
     used: bool = False
 
 
+def read(path: Path, text: str | None = None) -> dict:
+    """A file, or the text to use in its place, as plain tables."""
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8") if text is None else text)
+    except OSError as e:
+        raise TeliError(f"{path}: {e.strerror}") from None
+    except ValueError as e:  # not TOML, or not UTF-8
+        raise TeliError(f"{path}: {e}") from None
+
+
 def load(schema: Schema, paths: Iterable[Path | str], shared: Iterable[Path | str],
          texts: Mapping[Path | str, str]) -> Model:  # fmt: skip
     loader = _Loader(schema)
@@ -75,14 +86,7 @@ def load(schema: Schema, paths: Iterable[Path | str], shared: Iterable[Path | st
     for group, lenient in ((shared, True), (paths, False)):
         for path in group:
             path = Path(path).expanduser()
-            try:
-                text = given[path] if path in given else path.read_text(encoding="utf-8")
-                data = tomllib.loads(text)
-            except OSError as e:
-                raise TeliError(f"{path}: {e.strerror}") from None
-            except ValueError as e:  # not TOML, or not UTF-8
-                raise TeliError(f"{path}: {e}") from None
-            loader.read(data, str(path), lenient)
+            loader.read(read(path, given.get(path)), str(path), lenient)
     return loader.model()
 
 
@@ -339,7 +343,10 @@ class _Loader:
                     values[key], origins[key] = got.settle(declared.default)
             values |= {key: f({"name": name, **values}) for key, f in k.computed.items()}
             self.m._entities[k.name][name] = Entity(k.name, name, values, origins, have)
-        self.m._tags[k.name] = set(self.tags[k.name])
+        for name, t in self.tags[k.name].items():
+            values = {key: v.value for key, v in t.values.items() if v.value is not UNSET}
+            unset = tuple(key for key in t.values if key not in values)
+            self.m._tags[k.name][name] = ModelTag(name, tuple(dict.fromkeys(t.implies)), values, unset, t.origin)
         if k.check and (problem := k.check(self.m.entities(k.name))):
             raise TeliError(f"{k.name}: {problem}")
 

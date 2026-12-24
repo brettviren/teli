@@ -3,7 +3,7 @@
 A small Python library that gives plain TOML files a shared meaning: named
 entities, tags, selectors, rules for what goes where, and "why is this so?".
 It is for tools that say "these things, on those hosts", such as =per=, =dee= and
-=clones=.  It needs nothing but Python 3.12.
+=clones=.  It needs Python 3.12 and, for its command, click.
 
 #+begin_src toml
 [tags]                          # hosts.toml, for every tool
@@ -35,6 +35,21 @@ for p in m.items("packages", on=here):
     print(p.name, p["source"])
 print(m.why("packages", "per", on=here))
 #+end_src
+
+The =teli= command checks and explains the files of any such tool.  Give it the
+hosts file and the tool's own, which it reads as one:
+
+#+begin_example
+teli check  ~/.config/hosts.toml ~/.config/per/config.toml   # find mistakes, say how it is read
+teli tree   ~/.config/hosts.toml ~/.config/per/config.toml   # the hierarchy of tags and sets
+teli expand -k hosts -m home+seat ~/.config/hosts.toml       # all tags and values, and their origins
+teli places -H haiku ~/.config/hosts.toml ~/.config/per/config.toml        # what is where
+teli why orgface -H haiku ~/.config/hosts.toml ~/.config/per/config.toml   # and why
+#+end_example
+
+It works out from the files what their tables mean, so it can not see misspelled
+keys, nor builtins and defaults in a tool's code.  To check those too, name the
+tool's schema: =teli check --schema ../per/src/per/config.py ...= (this runs that file).
 
 - [[file:docs/initial-design.md][The design]]: the language, and why it is as it is.
 - [[file:examples/][examples]]: the hosts file and the configs of per, dee and clones, with

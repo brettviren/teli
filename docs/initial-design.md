@@ -227,6 +227,17 @@ m.why("packages", "orgface", on="wcgpu0")
   not give it either.  If wanted, a small scan of the text could find the line of
   each table.  It has to skip strings, as dee's drop-ins have lines like `[Unit]`.
 
+## The command
+
+`teli` takes any files of the language.  A schema is Python code in some tool,
+often in an environment of its own, so by default `teli.infer` makes one from the
+files: which tables hold entities, which hold tags of what, and which keys are
+roles or references.  It goes by shape, by how names are used, and by the custom
+that `on`, `from`, `to`, `where` and `host` select hosts.  All fields are allowed,
+and `teli check` notes what had to be assumed.  `--schema` uses a tool's own
+schema instead.  Tools should not use an inferred schema: a new table can change
+how the others are read.
+
 ## The examples
 
 `examples/` has the hosts file and the configs of per, dee and clones in this
