@@ -1,0 +1,164 @@
+# ~/.config/per/config.toml, as teli would read it: what each of my accounts
+# should have installed.  hosts.toml declares them and their tags.
+#
+# A package comes from its clone at ~/dev/REPO, editable, while that has modified
+# files or unpushed commits, and else from the default branch of its source, or
+# from `tag` if its [package] table gives one.
+
+# ---- sources: where packages come from ---------------------------------------
+# Built in: "pypi" (uv, by name) and "mise".  per itself fills in {name} and
+# {repo}, as the package a template is for is not the source it is in.
+
+[sources.mine]
+url = "git+https://github.com/brettviren/{repo}"
+
+[sources.fork]                  # programs I build from my forks
+backend = "build"
+url = "https://github.com/brettviren/{repo}"
+build = "~/scripts/bvcargo install"
+
+[sources.home]                  # plain checkouts from my gitea
+backend = "git"
+url = "git@git.example.org:bv/{repo}.git"
+path = "~/{name}"
+
+# ---- sets: the tags of packages, written by member -----------------------------
+# A member is SOURCE:NAME, which declares the package, or the name of a set or
+# of a [package] table.  A set can not have the name of a package: there is a
+# package called tools, so this set is "apps".
+
+[sets]
+core = [
+    "mine:per", "mine:clones", "mine:mygits", "mine:dee",
+    "mine:claude-status", "mine:tools", "home:scripts",
+]
+apps = [
+    "core",
+    "mine:ampersand",
+    "mine:dune-people",
+    "mine:fixit",
+    "mine:herbstluft-herbie",
+    "mine:imp",
+    "mine:miageru",
+    "mine:myougiden",
+    "mine:myweb",
+    "mine:orgface",
+    "mine:passdb",
+    "mine:rephile",
+    "mine:timeless",
+    "mine:titome",
+    "mine:wget-spider",
+    "pypi:magic-wormhole",
+    "barpyrus",
+    "beets",
+    "promnesia",
+    "wirecell",
+]
+forks = ["fork:claude-history"]
+mise = [
+    "mise:aqua:chmln/handlr",
+    "mise:aqua:gastownhall/beads",
+    "mise:aqua:gitea.com/gitea/tea",
+    "mise:aqua:rust-lang/rustup",
+    "mise:argc",
+    "mise:atuin",
+    "mise:bun",
+    "mise:claude",
+    "mise:d2",
+    "mise:deno",
+    "mise:fzf",
+    "mise:gh",
+    "mise:github:dolthub/dolt",
+    "mise:go",
+    "mise:go-jsonnet",
+    "mise:mermaid-ascii",
+    "mise:ninja",
+    "mise:pixi",
+    "mise:rclone",
+    "mise:ruff",
+    "mise:rust",
+    "mise:television",
+    "mise:usage",
+    "mise:uv",
+    "mise:yt-dlp",
+]
+
+# ---- what goes where -----------------------------------------------------------
+
+[[assign]]                      # these add up
+on = "*"
+packages = ["apps", "forks", "mise"]
+
+# To narrow:
+#
+# [[assign]]
+# on = "home+seat"
+# packages = ["apps"]
+# except = ["wirecell"]         # left out of this assignment only
+#
+# [[exclude]]                   # beats every assignment
+# on = "yobox"
+# packages = ["wget-spider"]
+#
+# [[override]]                  # a value for some hosts; two that disagree are an error
+# on = "gpu"
+# packages = ["titome"]
+# with.add = ["cupy"]           # `with = [...]` would replace
+
+# ---- packages that need more than a name ---------------------------------------
+# `source` names a [sources] table; `requirement` is instead what uv takes.
+
+[package.orgface]
+extras = ["orgfs", "semantic", "service", "github", "inspirehep", "indico"]
+
+[package.timeless]
+extras = ["google", "tui"]
+
+[package.myweb]
+with = ["datalad", "git-annex"]
+
+[package.herbstluft-herbie]
+repo = "herbie"
+
+[package.claude-history]
+upstream = "https://github.com/raine/claude-history"
+
+[package.titome]
+with = ["pytz", "parsedatetime"]
+
+[package.barpyrus]
+requirement = "git+https://github.com/t-wissmann/barpyrus"
+with = ["xlib"]
+
+[package.beets]
+requirement = "beets[discogs,discog,chroma]"
+with = ["git+https://github.com/brettviren/vrdj"]
+
+[package.promnesia]
+requirement = "git+https://github.com/karlicoss/promnesia"
+with = ["orgparse", "mistletoe", "python-magic", "bs4", "HPI", "cashew",
+     "logzero", "orjson", "mypy", "git+https://github.com/karlicoss/rexport"]
+
+[package.wirecell]
+requirement = "git+https://github.com/wirecell/wire-cell-python"
+
+# ---- mise tools that are not simply the latest version
+
+[package."aqua:chmln/handlr"]
+version = "0.6.4"
+
+[package."aqua:gitea.com/gitea/tea"]
+version = "0.14.1"
+
+[package.usage]
+version = "3.4.0"
+
+[package.yt-dlp]
+options = { rename_exe = "yt-dlp" }
+
+# ---- uninstall what per did not install itself -----------------------------------
+# An action, not a statement of what should be, so teli leaves it to per.
+
+[[remove]]
+on = "*"
+packages = ["uv:herbie", "cargo:markless"]

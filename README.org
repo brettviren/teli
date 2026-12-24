@@ -1,0 +1,48 @@
+#+title: teli - TOML Entity Language Interpreter
+
+A small Python library that gives plain TOML files a shared meaning: named
+entities, tags, selectors, rules for what goes where, and "why is this so?".
+It is for tools that say "these things, on those hosts", such as =per=, =dee= and
+=clones=.  It needs nothing but Python 3.12.
+
+#+begin_src toml
+[tags]                          # hosts.toml, for every tool
+laptop.tags = ["seat"]
+work.account = "bviren"
+[hosts.haiku]
+tags = ["home", "seat"]
+
+[sets]                          # one tool's own file
+core = ["mine:per", "mine:dee"]
+[[assign]]
+on = "home+seat"
+packages = ["core"]
+#+end_src
+
+#+begin_src python
+from teli import Field, Kind, Schema
+from teli.hosts import HOSTS, default_path, find
+
+schema = Schema(
+    HOSTS,
+    Kind("sources", fields={"url": str}),
+    Kind("packages", table="package", tags="sets", roles={"on": "hosts"}, assignable=True,
+         inline="source", fields={"source": Field(ref="sources"), "version": str}),
+)
+m = schema.load("config.toml", shared=[default_path()])   # checks every host, not only this one
+here = find(m)
+for p in m.items("packages", on=here):
+    print(p.name, p["source"])
+print(m.why("packages", "per", on=here))
+#+end_src
+
+- [[file:docs/initial-design.md][The design]]: the language, and why it is as it is.
+- [[file:examples/][examples]]: the hosts file and the configs of per, dee and clones, with
+  [[file:examples/schemas.py][the schemas]] that read them.  To see what a host gets, or why:
+
+#+begin_example
+uv run python examples/schemas.py haiku
+uv run python examples/schemas.py haiku packages orgface
+#+end_example
+
+Run the tests with =uv run pytest=.

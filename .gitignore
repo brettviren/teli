@@ -1,0 +1,9 @@
+.kata.local.toml
+__pycache__/
+*.egg-info
+.venv
+build/
+dist/
+*~
+uv.lock
+.python-version

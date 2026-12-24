@@ -1,0 +1,42 @@
+# ~/.config/clones/config.toml, as teli would read it.
+#
+# A product makes a clone of each `repo` for each `host`.  In `remote` and
+# `path`, {repo} is the repository and {host.FIELD} is from hosts.toml, where
+# {host.destination} is what ssh takes: ACCOUNT@HOSTNAME.
+
+[product.githubdev]
+host = "*"
+repo = ["tools", "clones", "org-roam-second-brain"]
+remote = "git@github.com:brettviren/{repo}.git"
+path = "{host.destination}:dev/{repo}"
+
+[product.giteahome]
+host = "*"
+repo = ["scripts"]
+remote = "git@git.example.org:bv/{repo}.git"
+path = "{host.destination}:{repo}"
+
+[product.dots]
+host = "*"
+repo = ["dots"]
+remote = "git@git.example.org:bv/{repo}.git"
+path = "{host.destination}:.config/vcsh/repo.d/{repo}.git"
+
+[product.giteadothome]
+host = "*"
+repo = ["password-store"]
+remote = "git@git.example.org:bv/{repo}.git"
+path = "{host.destination}:.{repo}"
+
+# To leave one out, or put one elsewhere:
+#
+# [[exclude]]
+# host = "gpu"
+# repo = "org-roam-second-brain"
+# product = ["githubdev"]
+#
+# [[override]]
+# host = "yobox"
+# repo = "tools"
+# product = ["githubdev"]
+# path = "{host.destination}:src/{repo}"
