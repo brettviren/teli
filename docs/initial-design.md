@@ -270,11 +270,15 @@ None gives "plain TOML, plus tags, selectors and why" as a small library.
    `files` service) is changed by `[[override]]`, not by a table of that name.
    Switch each account's config when its dee is upgraded, as neither version
    reads the other's format.
-4. **Done, on per's branch `teli`, not yet merged: per.**  teli replaces its
+4. **Done: per.**  teli replaces its
    `hosts.py` and `select.py`, and the sets and rules in `config.py`.  Its backend
    rules stay.  An account that is not in `hosts.toml` used to get what is assigned
    to `*`; it now gets nothing, as intended.  per then refuses to act there, as
    "nothing is wanted" would otherwise uninstall all that it had installed.
    Nothing changed here.
+5. **Done, on dots' branch `teli`, not yet merged: dots, in part.**  It takes hosts
+   and selectors from here, with `HOSTS` as the only kind and `node` as a setting.
+   Its nodes are steps with an order, options by kind and sources with selectors of
+   their own, so they stay in dots.
 
 A port has to make a tool's own code shorter.  If one does not, stop there.

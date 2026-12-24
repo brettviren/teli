@@ -5,5 +5,6 @@ bwrap-cwd -p claude-pro -b ~/.config \
           -b ~/dev/clones \
           -b ~/dev/mygits \
           -b ~/dev/tools \
+          -b ~/dev/dots \
           -b ~/scripts
 
