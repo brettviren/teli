@@ -261,14 +261,20 @@ None gives "plain TOML, plus tags, selectors and why" as a small library.
 ## Steps
 
 1. **Done:** the library and the examples.
-2. **Done, on clones' branch `teli`: clones.**  It gains `hosts.toml`, selectors
-   and exceptions, and needed no change here.  Switch each account's config when
-   its clones is upgraded, as neither version reads the other's format.
-3. **dee**: `[hosts]` goes, and with it `hal`, which is retired.  `hosts.toml`
-   gives every host an account, where dee let ssh pick one, so dee would use
-   `bv@haiku` for `haiku`.  A host that needs ssh's choice can unset it.
-4. **per**: replaces its `hosts.py` and `select.py`, and the sets and rules in
-   `config.py`.  Its backend rules stay.  An account that is not in `hosts.toml`
-   now gets what is assigned to `*`; with teli it gets nothing, as intended.
+2. **Done: clones.**  It gains `hosts.toml`, selectors and exceptions, and needed
+   no change here.
+3. **Done: dee.**  `[hosts]` goes, and
+   with it `hal`, which is retired.  `hosts.toml` gives every host an account,
+   where dee let ssh pick one, so dee uses `bv@haiku` for `haiku`.  A host that
+   needs ssh's choice can unset it.  Nothing changed here: a builtin entity (its
+   `files` service) is changed by `[[override]]`, not by a table of that name.
+   Switch each account's config when its dee is upgraded, as neither version
+   reads the other's format.
+4. **Done, on per's branch `teli`, not yet merged: per.**  teli replaces its
+   `hosts.py` and `select.py`, and the sets and rules in `config.py`.  Its backend
+   rules stay.  An account that is not in `hosts.toml` used to get what is assigned
+   to `*`; it now gets nothing, as intended.  per then refuses to act there, as
+   "nothing is wanted" would otherwise uninstall all that it had installed.
+   Nothing changed here.
 
 A port has to make a tool's own code shorter.  If one does not, stop there.

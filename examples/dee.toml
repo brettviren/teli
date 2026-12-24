@@ -128,7 +128,7 @@ unit = "update-doxy.timer"
 on = "hierocles"
 
 # ---- per-host overrides -------------------------------------------------------
-# `host_dropin` becomes ~/.local/share/systemd/user/<unit>.d/50-dee-host.conf on
+# `host_dropin` becomes ~/.local/share/systemd/user/<unit>.d/60-dee-host.conf on
 # that host.  Two overrides that disagree on a host are an error.
 #
 # [[override]]
